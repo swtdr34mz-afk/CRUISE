@@ -127,6 +127,9 @@ void AriaProcessor::sendParams(bool all)
 /* ------------------------------------------------------------------------------------ MIDI --- */
 void AriaProcessor::handleMidi(const juce::MidiMessage &m)
 {
+    /* a learned CC comes first (the fixed CCs below skip it); an MPE note's own CCs stay the note's */
+    if (midiLearn.handle(m, *this, mpeOn && m.getChannel() >= 2))
+        return;
     const int ch = m.getChannel();
     /* MPE switches itself on: the controller's MPE message (RPN 6 on channel 1), or notes held on two member
        channels (2..16) at once */
@@ -326,6 +329,7 @@ int AriaProcessor::savePreset(const juce::String &name)
 void AriaProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto state = apvts.copyState();
+    midiLearn.save(state, *this);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("program", program);
     xml->setAttribute("editTimbre", editTimbre.load());
@@ -353,7 +357,9 @@ void AriaProcessor::setStateInformation(const void *data, int size)
         const juce::ScopedLock sl(chordLock);
         aria_chord_load(engine, (const uint8_t *)blob.getData(), (int)blob.getDataSize());
     }
-    apvts.replaceState(juce::ValueTree::fromXml(*xml));
+    auto mlState = juce::ValueTree::fromXml(*xml);
+    midiLearn.load(mlState, *this);
+    apvts.replaceState(mlState);
 }
 
 juce::AudioProcessorEditor *AriaProcessor::createEditor() { return new AriaEditor(*this); }
