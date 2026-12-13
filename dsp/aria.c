@@ -5,6 +5,7 @@
 #include "aria.h"
 #include "swtd_vcm.h"
 #include <math.h>
+#include "swtd_out.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -64,6 +65,7 @@ typedef struct {
     float pan, uni;                      /* pan -1..1; unison offset -1..1 */
     float dt1, dt2, dtc;                 /* its own detune (osc 1, osc 2, cutoff), -1..1 */
     float dr1, dr2;                      /* the oscillators' drift (a slow random walk) */
+    float dw1, dw2; int dn;              /* (where the drift heads, chunks until a new aim) */
     float mx_fb, dc_x, dc_y;             /* the mixer: OVERLOAD's feedback, the DC blocker */
     uint32_t seed;
     /* this chunk's */
@@ -94,6 +96,7 @@ typedef struct {                         /* the diffusion delay */
 typedef struct { float x[10], y[10]; } hb_t;   /* a half-band decimator (polyphase IIR), 2 to 1 */
 
 struct aria {
+    swtd_out_t out; float out_sr;        /* the output stage (swtd_out.h, as OBERBUERGERMEISTER's) */
     float sr;
     float p[ARIA_NPARAM];                /* the parameters */
     float ps[ARIA_NPARAM];               /* smoothed */
@@ -1066,8 +1069,17 @@ static void voice_control(aria_t *a, voice_t *v)
     const int own = a->mpe && v->ch >= 2;
     float base = v->pitch + a->bend * P[TP_BEND] * 12.0f + m_pitch + vib + v->uni * det * 0.35f + (own ? v->mbend * 48.0f : 0.0f);
     /* drift: a slow random walk each oscillator, as a discrete VCO wanders */
-    v->dr1 = v->dr1 * 0.9985f + rndf(&v->seed) * 0.004f;
-    v->dr2 = v->dr2 * 0.9985f + rndf(&v->seed) * 0.004f;
+    {   /* (as OBERBUERGERMEISTER: a new aim every 1.5 to 4 s, followed over about a second - never a jitter) */
+        const float dtc = (float)CHUNK / a->sr;
+        if (--v->dn <= 0) {
+            v->dw1 = rndf(&v->seed) * 0.07f;
+            v->dw2 = rndf(&v->seed) * 0.07f;
+            v->dn = (int)((1.5f + 1.25f * (rndf(&v->seed) + 1.0f)) / dtc);
+        }
+        const float kd = 1.0f - expf(-dtc / 1.2f);
+        v->dr1 += (v->dw1 - v->dr1) * kd;
+        v->dr2 += (v->dw2 - v->dr2) * kd;
+    }
     float drift = 0.25f + det * 0.6f;
     float n1 = base + v->dr1 * drift + OCT_SEMI[(int)a->p[TP(t, TP_O1_OCT)]] + (P[TP_O1_FREQ] - 0.5f) * 14.0f + v->dt1 * det * 0.25f + m_o1 + vc[0].cents * 0.01f;
     float n2 = base + v->dr2 * drift + OCT_SEMI[(int)a->p[TP(t, TP_O2_OCT)]] + (P[TP_O2_FREQ] - 0.5f) * 14.0f + v->dt2 * det * 0.25f + m_o2 + vc[1].cents * 0.01f;
@@ -1463,14 +1475,16 @@ static void render_chunk(aria_t *a, float *outl, float *outr)
             a->hp_s[0] += (L - a->hp_s[0]) * hpa; L -= a->hp_s[0];
             a->hp_s[1] += (Rr - a->hp_s[1]) * hpa; Rr -= a->hp_s[1];
             L *= vol; Rr *= vol;
-            outl[s] = 1.5f * tanh_f(L / 1.5f);
-            outr[s] = 1.5f * tanh_f(Rr / 1.5f);
+            swtd_out_tick(&a->out, &L, &Rr);     /* (warmth, high guard, a limiter riding the gain: never past -3 dBFS) */
+            outl[s] = L;
+            outr[s] = Rr;
         }
     }
 }
 
 void aria_render(aria_t *a, float *outl, float *outr, int n)
 {
+    if (a->out_sr != a->sr) { swtd_out_init(&a->out, a->sr); a->out_sr = a->sr; }
     a->keyclock += (unsigned)n;
     while (n > 0) {
         if (a->opos >= CHUNK) { render_chunk(a, a->obuf[0], a->obuf[1]); a->opos = 0; }
