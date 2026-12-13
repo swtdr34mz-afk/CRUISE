@@ -97,6 +97,7 @@ struct aria {
     float sr;
     float p[ARIA_NPARAM];                /* the parameters */
     float ps[ARIA_NPARAM];               /* smoothed */
+    float ps1[ARIA_NPARAM];              /* (the first of the two smoothing stages) */
     voice_t v[ARIA_VOICES];
     swtd_vcm_card_t vcm[ARIA_VOICES * 2];   /* VCM: a card per voice and oscillator */
     float vcm_at;                        /* (the amount they were made for) */
@@ -161,13 +162,13 @@ void aria_param(aria_t *a, int p, float v)
     a->p[p] = v;
     if (p == GP_HOLD && was > 0.5f && v < 0.5f) hold_released(a);
     if (p == GP_LS_HOLD && was > 0.5f && v < 0.5f) lowhold_released(a);
-    if (!smoothed(p)) a->ps[p] = v;
+    if (!smoothed(p)) a->ps[p] = a->ps1[p] = v;
 }
 float aria_get(const aria_t *a, int p) { return (p >= 0 && p < ARIA_NPARAM) ? a->p[p] : 0.0f; }
 
 void aria_defaults(aria_t *a)
 {
-    for (int p = 0; p < ARIA_NPARAM; p++) { a->p[p] = a->ps[p] = aria_param_info(p)->def; }
+    for (int p = 0; p < ARIA_NPARAM; p++) { a->p[p] = a->ps[p] = a->ps1[p] = aria_param_info(p)->def; }
 }
 
 /* ------------------------------------------------------------------- delay --- */
@@ -1410,7 +1411,13 @@ static void render_chunk(aria_t *a, float *outl, float *outr)
         }
         int mi = m * os;
         /* the knobs move */
-        for (int p = 0; p < ARIA_NPARAM; p++) a->ps[p] += (a->p[p] - a->ps[p]) * 0.12f;
+        {   /* (two stages of 12 ms: a host's block-rate automation glides, no stairs) */
+            const float k = 1.0f - expf(-(float)CHUNK / (0.012f * a->sr));
+            for (int p = 0; p < ARIA_NPARAM; p++) {
+                a->ps1[p] += (a->p[p] - a->ps1[p]) * k;
+                a->ps[p] += (a->ps1[p] - a->ps[p]) * k;
+            }
+        }
         arp_chunk(a, m);
         for (int t = 0; t < ARIA_TIMBRES; t++) timbre_control(a, t);
         memset(bus, 0, sizeof bus);
