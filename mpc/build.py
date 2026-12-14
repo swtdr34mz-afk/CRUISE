@@ -28,7 +28,7 @@ ROOT = os.path.dirname(HERE)
 NAME = "CRUISE"
 ENGINE = {"dsp/aria.c": "aria.cpp", "dsp/params.c": "params.cpp", "dsp/presets.c": "presets.cpp",
           "dsp/aria.h": "aria.h", "dsp/presets.h": "presets.h",
-          "dsp/swtd_vcm.h": "swtd_vcm.h"}
+          "dsp/swtd_vcm.h": "swtd_vcm.h", "dsp/swtd_out.h": "swtd_out.h"}
 
 
 def run(argv, **kw):
