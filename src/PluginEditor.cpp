@@ -1109,6 +1109,7 @@ AriaEditor::AriaEditor(AriaProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
     setSize((int)std::lround(Panel::W * s), (int)std::lround(Panel::H * s));
     help.withManual(kManual, juce::String::fromUTF8("CRUISE"));
     addAndMakeVisible(help);
+    help.kofiSide(-1);   // the Ko-fi button's own place (it touched the panel beside the ?)
     help.withZoom();
     help.onChange = [this] { if (!swtd::HelpSettings::zoom() && zoomed >= 0) zoomTo(-1); panel.repaint(); };
     placeHelp();
