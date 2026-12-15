@@ -10,6 +10,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.1.14
 - MPC: a fresh picture of the OSC page for the catalog. <!-- no-announce -->
 
 ## 2.1.13
