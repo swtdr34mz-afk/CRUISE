@@ -1092,8 +1092,8 @@ static void voice_control(aria_t *a, voice_t *v)
         v->dr2 += (v->dw2 - v->dr2) * kd;
     }
     float drift = 0.25f + det * 0.6f;
-    float n1 = base + v->dr1 * drift + OCT_SEMI[(int)a->p[TP(t, TP_O1_OCT)]] + (P[TP_O1_FREQ] - 0.5f) * 14.0f + v->dt1 * det * 0.25f + m_o1 + vc[0].cents * 0.01f;
-    float n2 = base + v->dr2 * drift + OCT_SEMI[(int)a->p[TP(t, TP_O2_OCT)]] + (P[TP_O2_FREQ] - 0.5f) * 14.0f + v->dt2 * det * 0.25f + m_o2 + vc[1].cents * 0.01f;
+    float n1 = base + v->dr1 * drift + OCT_SEMI[(int)a->p[TP(t, TP_O1_OCT)]] + (P[TP_O1_FREQ] - 0.5f) * 14.0f + v->dt1 * det * 0.25f + m_o1 + swtd_vcm_cents(&vc[0], base) * 0.01f;
+    float n2 = base + v->dr2 * drift + OCT_SEMI[(int)a->p[TP(t, TP_O2_OCT)]] + (P[TP_O2_FREQ] - 0.5f) * 14.0f + v->dt2 * det * 0.25f + m_o2 + swtd_vcm_cents(&vc[1], base) * 0.01f;
     float f1 = 440.0f * exp2f((n1 - 69.0f) / 12.0f), f2 = 440.0f * exp2f((n2 - 69.0f) / 12.0f);
     v->inc1 = clampf(f1 / sr, 0, 0.45f);
     v->inc2 = clampf(f2 / sr, 0, 0.45f);
