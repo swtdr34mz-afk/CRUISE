@@ -8,6 +8,17 @@
 #include "swtd_out.h"
 #include <stdlib.h>
 #include <string.h>
+#ifndef RES_TOP_CUT
+#define RES_TOP_CUT 0.5f
+#endif
+/* the resonance gives out towards the very top, as an analogue filter's does: no piercing whistle with the cutoff and
+ * the resonance all the way up (from 10 kHz to 17.5 kHz up to RES_TOP_CUT less; below as before) */
+static inline float res_top(float hz)
+{
+    float t = (log2f(hz > 1.0f ? hz : 1.0f) - 13.29f) * (1.0f / 0.81f);
+    t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
+    return 1.0f - RES_TOP_CUT * t * (2.0f - t);
+}
 
 #define CHUNK 16                         /* frames at the output rate */
 #define MAXOS 16                         /* oversampling, at most */
@@ -1103,8 +1114,8 @@ static void voice_control(aria_t *a, voice_t *v)
     float common = v->dtc * det * 0.15f + (own ? v->mpress : a->press) * 1.5f + (own ? v->mslide * 6.0f : 0.0f);
     v->cut1 = c1 * 10.0f + (P[TP_F1_ENV] - 0.5f) * 2.0f * 9.0f * fe + kb * KB_AMT[(int)a->p[TP(t, TP_F1_KB)]] + m_f1 + common + vc[0].cutoff;
     v->cut2 = c2 * 10.0f + (P[TP_F2_ENV] - 0.5f) * 2.0f * 9.0f * fe + kb * KB_AMT[(int)a->p[TP(t, TP_F2_KB)]] + m_f2 + common + vc[0].cutoff2;
-    v->k1 = clampf(P[TP_F1_RES] + vc[0].reso, 0, 1) * 1.4f;               /* (self-oscillates from about 0.72) */
-    v->k2 = clampf(P[TP_F2_RES] + vc[0].reso, 0, 1) * 1.4f;
+    v->k1 = clampf(P[TP_F1_RES] + vc[0].reso, 0, 1) * 1.4f * res_top(20.0f * exp2f(v->cut1));   /* (self-oscillates from about 0.72) */
+    v->k2 = clampf(P[TP_F2_RES] + vc[0].reso, 0, 1) * 1.4f * res_top(20.0f * exp2f(v->cut2));
     v->c_pw = m_pw; v->c_amp = m_amp; v->c_pan = m_pan; v->c_fm = m_fm;
 }
 
