@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (ARIA) */
 #include "PluginEditor.h"
+#include "SwtdGesture.h"
 #include "SwtdMidiLearn.h"
 #include "SwtdPresets.h"
 #include "PanelDialog.h"
@@ -66,8 +67,8 @@ bool Control::hostMenu(const juce::MouseEvent &e)
     swtd::MidiLearn::showMenuFor(*this, panel.proc.param(index()));   /* MIDI Learn / Forget MIDI, then the host's menu */
     return true;
 }
-void Control::begin() { panel.proc.param(index())->beginChangeGesture(); panel.touched(index()); }
-void Control::end() { panel.proc.param(index())->endChangeGesture(); }
+void Control::begin() { swtd::gestureBegin(panel.proc.param(index())); panel.touched(index()); }
+void Control::end() { swtd::gestureEnd(panel.proc.param(index())); }
 bool Control::changed()
 {
     float v = value();
@@ -115,7 +116,7 @@ void Knob::mouseDoubleClick(const juce::MouseEvent &e)
 void Knob::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w)
 {
     if (aria_param_info(index())->kind == PK_CHOICE) {    /* (a stepped knob: one choice a notch) */
-        if (w.deltaY != 0) { begin(); setValue(value() + (w.deltaY > 0 ? 1.0f : -1.0f)); end(); }
+        if (w.deltaY != 0) { begin(); setValue(value() + ((float) swtd::wheelSteps(this, w))); end(); }
         return;
     }
     begin(); setValue(value() + w.deltaY * 0.05f * aria_param_max(index())); end();
@@ -714,7 +715,7 @@ void Panel::build()
             auto *all = new Button(*this, Button::ACTION, 0, false, "ALL ON");
             all->role = C_GLOW;
             all->onPress = [this] {
-                for (int i = 0; i < 16; i++) { auto *p = proc.param(GP_ARP_STEP1 + i); p->beginChangeGesture(); p->setValueNotifyingHost(1.0f); p->endChangeGesture(); }
+                for (int i = 0; i < 16; i++) { auto *p = proc.param(GP_ARP_STEP1 + i); swtd::gestureBegin(p); p->setValueNotifyingHost(1.0f); swtd::gestureEnd(p); }
             };
             controls.emplace_back(all); addAndMakeVisible(all);
             all->setBounds(px + 22 + side + 8, Y + 12, side, 38);
