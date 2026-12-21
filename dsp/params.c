@@ -25,6 +25,15 @@ static void note_name(int n, char *out, int len)
     snprintf(out, (size_t)len, "%s%d", N[n % 12], n / 12 - 1);
 }
 
+/* a knob that blends two waves: the names at the ends, "A > B 40%" between them */
+static void blend_text(const char *a, const char *b, float v, char *out, int len)
+{
+    int pct = (int)lroundf((v < 0 ? 0 : v > 1 ? 1 : v) * 100.0f);
+    if (pct <= 0) snprintf(out, (size_t)len, "%s", a);
+    else if (pct >= 100) snprintf(out, (size_t)len, "%s", b);
+    else snprintf(out, (size_t)len, "%s > %s %d%%", a, b, pct);
+}
+
 void aria_value_text(int i, float v, char *out, int len)
 {
     const aria_param_t *d = aria_param_info(i);
@@ -51,6 +60,8 @@ void aria_value_text(int i, float v, char *out, int len)
         }
     } else {
         switch (i % TP_COUNT) {
+        case TP_O1_TRISAW: case TP_O2_TRISAW: blend_text("TRI", "SAW", v, out, len); return;
+        case TP_O1_MIX: case TP_O2_MIX: blend_text("TRI-SAW", "PULSE", v, out, len); return;
         case TP_O1_FREQ: case TP_O2_FREQ: snprintf(out, (size_t)len, "%+.2f st", (v - 0.5f) * 14.0f); return;
         case TP_FE_A: case TP_FE_D: case TP_FE_R: case TP_AE_A: case TP_AE_D: case TP_AE_R: {
             float s = 0.0005f * powf(40000.0f, v);
