@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.5
 - The OSC TRI-SAW and WAVE MIX knobs show the wave by name (TRI, SAW, PULSE, and the mix in between, e.g. TRI-SAW > PULSE 40%) instead of a percentage. <!-- no-announce -->
 
 ## 2.4
