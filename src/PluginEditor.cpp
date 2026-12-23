@@ -10,6 +10,7 @@
 #include "BinaryData.h"
 #include "Art.h"
 #include <cmath>
+#include "../common/SwtdPicture.h"
 
 using namespace aria_ui;
 using juce::Colour;
@@ -534,7 +535,7 @@ Panel::Panel(AriaProcessor &p) : proc(p)
     phone = proc.remote.makeButton(juce::Colour(0xffd9dde0), juce::Colour(0xff202326));
     phone->setBounds(1640, 30, 100, 26);
     addAndMakeVisible(*phone);
-    tag = juce::ImageCache::getFromMemory(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize);
+    tag = swtd::soft(juce::ImageCache::getFromMemory(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize));
     startTimerHz(30);
 }
 
