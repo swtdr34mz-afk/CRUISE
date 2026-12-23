@@ -7,6 +7,7 @@
 #include "ManualText.h"
 #include "PluginProcessor.h"
 #include "SwtdWelcome.h"
+#include "../common/SwtdPicture.h"
 
 juce::String ariaValueText(int i, float v);
 
