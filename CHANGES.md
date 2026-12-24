@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.7
 - The panel is kept as one picture and the screens are only drawn when what they say changes: far less CPU with the window open. <!-- no-announce -->
 - Windows: the open window needs less CPU while knobs move, by automation or MIDI. It looks the same as before. <!-- no-announce -->
 
