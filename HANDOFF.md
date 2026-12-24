@@ -11,4 +11,4 @@
 **Offen:** the MPC skin still uses the old 2x knob/fader pictures (`aria_art::knob/faderCap`) – could move to the new
 ones when the skin is next rendered.
 
-**Nächster Schritt:** Tom's feedback on the look in the DAW.
+**Nächster Schritt:** swtdr34mz's feedback on the look in the DAW.
