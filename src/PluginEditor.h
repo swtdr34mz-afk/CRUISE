@@ -7,6 +7,7 @@
 #include "ManualText.h"
 #include "PluginProcessor.h"
 #include "SwtdWelcome.h"
+#include "../common/SwtdPicture.h"
 
 juce::String ariaValueText(int i, float v);
 
@@ -182,6 +183,12 @@ class Panel : public juce::Component, private juce::Timer
 public:
     explicit Panel(AriaProcessor &p);
     void paint(juce::Graphics &) override;
+    void paintAll(juce::Graphics &);
+    juce::Image kept;                        /* the panel's picture, and what it was made for */
+    float keptScale = 0, keptWant = 0;
+    juce::uint32 keptSince = 0;
+    juce::String keptKey, shownText, shownChord;
+    bool scopeStill = false;
     void touched(int index);                 /* a control moved: the display shows it */
     swtd::ParamWatch watch;  /* (controller and automation moves show in the display too) */
     AriaProcessor &proc;
@@ -263,5 +270,6 @@ private:
     swtd::ValueEntry values { this, tips };     /* Cmd/Ctrl-click a control: type its value */
     swtd::HelpButton help { "aria" };
     std::unique_ptr<welcome::Card> welcomeCard;   /* the first start of a new player (SwtdWelcome.h) */
+    swtd::SoftWindow softWindow{*this};          /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AriaEditor)
 };

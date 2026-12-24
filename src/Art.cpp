@@ -4,6 +4,7 @@
 #include <cmath>
 #include <map>
 #include <vector>
+#include "../common/SwtdPicture.h"
 
 using juce::Colour;
 using juce::Image;
@@ -51,7 +52,7 @@ Image panel(int w, int h)
 {
     /* a matte black powder coat with a fine grain (as on the instrument: no brushing), the room's lamp only a soft
      * brightening toward the upper left, a little darker toward the edges */
-    Image img(Image::RGB, (int)(w * SCALE), (int)(h * SCALE), false);
+    Image img = swtd::picture(Image::RGB, (int)(w * SCALE), (int)(h * SCALE), false);
     {
         Image::BitmapData bd(img, Image::BitmapData::writeOnly);
         juce::uint32 rs = 0xA51Au;
@@ -79,7 +80,7 @@ Image panel(int w, int h)
 
 Image sidePlate(int w, int h, bool right)
 {
-    Image img(Image::RGB, (int)(w * SCALE), (int)(h * SCALE), false);
+    Image img = swtd::picture(Image::RGB, (int)(w * SCALE), (int)(h * SCALE), false);
     brushed(img, [right](float x, float) {
         float t = right ? 1.0f - x : x;                                     /* 0 at the outside */
         return 14.0f + 26.0f * std::pow(std::sin(t * PI * 0.92f), 1.6f) - (t > 0.93f ? 10.0f : 0.0f);
@@ -100,7 +101,7 @@ Image sidePlate(int w, int h, bool right)
 Image woodPlate(int w, int h, bool right)
 {
     const int IW = (int)(w * SCALE), IH = (int)(h * SCALE);
-    Image img(Image::RGB, IW, IH, false);
+    Image img = swtd::picture(Image::RGB, IW, IH, false);
     Image::BitmapData bd(img, Image::BitmapData::writeOnly);
     auto hsh = [right](int x, int y) {
         juce::uint32 n = (juce::uint32)x * 374761393u + (juce::uint32)y * 668265263u + (right ? 0x9E37u : 0x51EDu);
@@ -191,7 +192,7 @@ struct Rng2 {
 template <typename F>
 Image pixels(int W, int H, F f)
 {
-    Image img(Image::ARGB, juce::jmax(1, W), juce::jmax(1, H), true);
+    Image img = swtd::picture(Image::ARGB, juce::jmax(1, W), juce::jmax(1, H), true);
     Image::BitmapData bd(img, Image::BitmapData::writeOnly);
     const float cx = (float)W * 0.5f, cy = (float)H * 0.5f;
     for (int y = 0; y < H; y++)
@@ -361,7 +362,7 @@ Image knob(float d)
     int key = (int)std::lround(d * 10.0f);
     if (auto it = cache.find(key); it != cache.end()) return it->second;
     float size = d + 26.0f;
-    Image img(Image::ARGB, (int)(size * FINE), (int)(size * FINE), true);
+    Image img = swtd::picture(Image::ARGB, (int)(size * FINE), (int)(size * FINE), true);
     juce::Graphics g(img);
     g.addTransform(juce::AffineTransform::scale(FINE));
     float cx = size * 0.5f, cy = size * 0.5f - 2.0f, R = d * 0.5f;
@@ -421,7 +422,7 @@ Image faderCap()
 {
     if (faderImg != nullptr) return *faderImg;
     faderImg = new Image([] {
-        Image im(Image::ARGB, (int)(32 * FINE), (int)(26 * FINE), true);
+        Image im = swtd::picture(Image::ARGB, (int)(32 * FINE), (int)(26 * FINE), true);
         juce::Graphics g(im);
         g.addTransform(juce::AffineTransform::scale(FINE));
         juce::Rectangle<float> c(4, 4, 24, 14);
