@@ -155,7 +155,7 @@ void AriaProcessor::handleMidi(const juce::MidiMessage &m)
         int cc = m.getControllerNumber(), v = m.getControllerValue();
         if (cc == 1) aria_modwheel(engine, (float)v / 127.0f);
         else if (cc == 64) aria_sustain(engine, v >= 64);
-        else if (cc == 74) aria_slide(engine, ch, (float)v / 127.0f);   /* (MPE slide; nothing outside MPE) */
+        else if (cc == 74) aria_slide(engine, ch, mpeSlide.map((float)v / 127.0f));   /* (MPE slide; nothing outside MPE) */
         else if (cc == 120) aria_panic(engine);
         else if (cc == 123) aria_all_off(engine);
     } else if (m.isAllNotesOff()) aria_all_off(engine);
@@ -329,6 +329,7 @@ int AriaProcessor::savePreset(const juce::String &name)
 void AriaProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto state = apvts.copyState();
+    mpeSlide.save(state);
     midiLearn.save(state, *this);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     xml->setAttribute("program", program);
@@ -358,6 +359,7 @@ void AriaProcessor::setStateInformation(const void *data, int size)
         aria_chord_load(engine, (const uint8_t *)blob.getData(), (int)blob.getDataSize());
     }
     auto mlState = juce::ValueTree::fromXml(*xml);
+    mpeSlide.load(mlState);
     midiLearn.load(mlState, *this);
     apvts.replaceState(mlState);
 }
