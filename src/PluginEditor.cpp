@@ -957,7 +957,34 @@ void Panel::paintGrime(juce::Graphics &g)
     }
 }
 
+/* the panel's picture, kept at the window's size: a repaint only copies its spot. Painted straight while the size is still
+ * changing (the window dragged, a section coming up) */
 void Panel::paint(juce::Graphics &g)
+{
+    const float sc = g.getInternalContext().getPhysicalPixelScaleFactor();
+    const juce::String key = swtd::HelpSettings::zoom() ? "zoom" : "-";      /* (what of it changes: the magnifiers after the titles) */
+    const bool big = sc > 2.5f;                         /* (a section under the zoom on a dense screen: too large to keep) */
+    const auto now = juce::Time::getMillisecondCounter();
+    if (std::abs(sc - keptWant) > 0.0005f) { keptWant = sc; keptSince = now; }
+    if (!big && (kept.isNull() || std::abs(sc - keptScale) > 0.0005f || key != keptKey)) {
+        if (!kept.isNull() && now - keptSince < 200) {
+            paintAll(g);
+            juce::Component::SafePointer<Panel> self(this);
+            juce::Timer::callAfterDelay(220, [self] { if (self != nullptr) self->repaint(); });
+            return;
+        }
+        kept = swtd::picture(juce::Image::RGB, juce::jmax(1, (int)std::ceil((float)getWidth() * sc)), juce::jmax(1, (int)std::ceil((float)getHeight() * sc)), true);
+        keptScale = sc;
+        keptKey = key;
+        juce::Graphics q(kept);
+        q.addTransform(juce::AffineTransform::scale(sc));
+        paintAll(q);
+    }
+    if (big) { paintAll(g); return; }
+    g.drawImageTransformed(kept, juce::AffineTransform::scale(1.0f / sc));
+}
+
+void Panel::paintAll(juce::Graphics &g)
 {
     using namespace aria_art;
     if (!face.isValid()) {
@@ -1045,9 +1072,25 @@ void Panel::timerCallback()
     if (proc.param(GP_ARP_LEN)->getValue() != shownLen) { shownLen = proc.param(GP_ARP_LEN)->getValue(); for (auto *k : steps) k->repaint(); }
     for (auto &c : controls)
         if (c->changed() || all || (learning && dynamic_cast<Button *>(c.get()))) c->repaint();
-    display.repaint();
-    chordScreen.repaint();
-    scope.repaint();
+    /* the screens: when what they say changes */
+    const int prog = proc.getCurrentProgram();
+    juce::String says;
+    says << learning << "|" << shownEdit << "|" << prog << "|" << proc.getProgramName(prog) << "|" << proc.activeVoices.load();
+    if (learning == 0 && lastTouched >= 0 && juce::Time::getMillisecondCounter() - touchedAt < 2500) {
+        auto *q = proc.param(lastTouched);
+        says << "|" << lastTouched << "|" << ariaValueText(lastTouched, q->convertFrom0to1(q->getValue()));
+    }
+    if (learning) says << "|" << proc.param(GP_CH_MAP)->getValue();
+    if (says != shownText) { shownText = says; display.repaint(); }
+    juce::String chord;
+    chord << learning << "|" << juce::String(proc.learnNotes.load()) << "|" << juce::String(proc.lastNotes.load()) << "|" << juce::String(proc.lastNotes2.load()) << "|"
+          << juce::String(proc.keyMask[0].load()) << "|" << juce::String(proc.keyMask[1].load()) << "|" << proc.param(GP_CH_ON)->getValue() << "|" << proc.param(GP_CH_KEY)->getValue() << "|" << proc.param(GP_CH_MAP)->getValue();
+    if (chord != shownChord) { shownChord = chord; chordScreen.repaint(); }
+    float most = 0.0f;
+    for (int i = 0; i < AriaProcessor::SCOPE; i += 5) most = std::max(most, std::abs(proc.scope[i]));
+    const bool still = most < 0.0005f;                 /* (a flat line) */
+    if (!still || !scopeStill) scope.repaint();
+    scopeStill = still;
 }
 
 /* ----------------------------------------------------------------------------------- editor --- */
