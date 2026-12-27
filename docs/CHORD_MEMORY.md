@@ -42,4 +42,4 @@ played by hand with the same length.)
 
 ## Questions, bugs, ideas
 
-Come by the Discord: https://discord.gg/38wPnGZb7
+Come by the Discord: https://discord.gg/QEp8KqBcdG
