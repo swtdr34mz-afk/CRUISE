@@ -735,7 +735,9 @@ void Panel::build()
               w->addButton("CANCEL", 0, juce::KeyPress(juce::KeyPress::escapeKey));
               pfio::addButtons(*w);   /* Folder, Import... */
               pdlg::showInside(*this, w);
-              w->enterModalState(true, juce::ModalCallbackFunction::create([this, w](int r) {
+              juce::Component::SafePointer<juce::Component> open(this);
+              w->enterModalState(true, juce::ModalCallbackFunction::create([this, w, open](int r) {
+                  if (open == nullptr) return;   /* (the window was closed while the dialog was open) */
                   if (pfio::handle(r, *this, AriaProcessor::presetFolder(), ".aria", "preset", [this] { proc.rescanUser(); lastTouched = -1; repaint(); }))
                       return;
                   if (r == 1 && proc.savePreset(w->getTextEditorContents("name")) < 0)
