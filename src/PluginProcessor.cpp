@@ -154,7 +154,7 @@ void AriaProcessor::handleMidi(const juce::MidiMessage &m)
     else if (m.isController()) {
         int cc = m.getControllerNumber(), v = m.getControllerValue();
         if (cc == 1) aria_modwheel(engine, (float)v / 127.0f);
-        else if (cc == 64) aria_sustain(engine, v >= 64);
+        else if (cc == 64 || cc == 121) aria_sustain(engine, cc == 64 && v >= 64);   /* (121: all controllers back - the pedal is up) */
         else if (cc == 74) aria_slide(engine, ch, mpeSlide.map((float)v / 127.0f));   /* (MPE slide; nothing outside MPE) */
         else if (cc == 120) aria_panic(engine);
         else if (cc == 123) aria_all_off(engine);
